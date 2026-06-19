@@ -1,0 +1,376 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+
+local noclip = false
+local hiddenfling = false
+local flingConnection = nil
+
+-- Лимиты для репортера
+local reportsLeft = 5
+
+local ScreenGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local MenuTitle = Instance.new("TextLabel")
+local UIListLayout = Instance.new("UIListLayout")
+
+local NoclipButton = Instance.new("TextButton")
+local FlingButton = Instance.new("TextButton")
+local ReporterButton = Instance.new("TextButton")
+
+ScreenGui.Name = "DeltaModMenu"
+ScreenGui.Parent = CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.BorderSizePixel = 2
+MainFrame.Position = UDim2.new(0.35, 0, 0.3, 0)
+MainFrame.Size = UDim2.new(0, 160, 0, 200) -- Увеличил размер под 3 кнопки
+MainFrame.Active = true
+
+MenuTitle.Name = "MenuTitle"
+MenuTitle.Parent = MainFrame
+MenuTitle.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+MenuTitle.BorderColor3 = Color3.fromRGB(255, 255, 255)
+MenuTitle.BorderSizePixel = 1
+MenuTitle.Size = UDim2.new(1, 0, 0, 30)
+MenuTitle.Font = Enum.Font.SourceSansBold
+MenuTitle.Text = "DELTA MOD MENU"
+MenuTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+MenuTitle.TextSize = 18
+
+UIListLayout.Parent = MainFrame
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+UIListLayout.Padding = UDim.new(0, 10)
+UIListLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+local PaddingOffset = Instance.new("Frame")
+PaddingOffset.Size = UDim2.new(1, 0, 0, 25)
+PaddingOffset.BackgroundTransparency = 1
+PaddingOffset.Parent = MainFrame
+PaddingOffset.LayoutOrder = 1
+
+NoclipButton.Name = "NoclipButton"
+NoclipButton.Parent = MainFrame
+NoclipButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+NoclipButton.BorderColor3 = Color3.fromRGB(255, 38, 38)
+NoclipButton.BorderSizePixel = 2
+NoclipButton.Size = UDim2.new(0, 135, 0, 35)
+NoclipButton.Font = Enum.Font.SourceSans
+NoclipButton.Text = "Noclip: OFF"
+NoclipButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+NoclipButton.TextSize = 22
+NoclipButton.LayoutOrder = 2
+
+FlingButton.Name = "FlingButton"
+FlingButton.Parent = MainFrame
+FlingButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+FlingButton.BorderColor3 = Color3.fromRGB(255, 38, 38)
+FlingButton.BorderSizePixel = 2
+FlingButton.Size = UDim2.new(0, 135, 0, 35)
+FlingButton.Font = Enum.Font.SourceSans
+FlingButton.Text = "Fling: OFF"
+FlingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+FlingButton.TextSize = 22
+FlingButton.LayoutOrder = 3
+
+ReporterButton.Name = "ReporterButton"
+ReporterButton.Parent = MainFrame
+ReporterButton.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+ReporterButton.BorderColor3 = Color3.fromRGB(255, 165, 0)
+ReporterButton.BorderSizePixel = 2
+ReporterButton.Size = UDim2.new(0, 135, 0, 35)
+ReporterButton.Font = Enum.Font.SourceSans
+ReporterButton.Text = "Reporter ("..reportsLeft..")"
+ReporterButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+ReporterButton.TextSize = 22
+ReporterButton.LayoutOrder = 4
+
+local dragging, dragInput, dragStart, startPos
+local function update(input)
+    local delta = input.Position - dragStart
+    MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+end
+
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        update(input)
+    end
+end)
+
+NoclipButton.MouseButton1Click:Connect(function()
+    noclip = not noclip
+    if noclip then
+        NoclipButton.Text = "Noclip: ON"
+        NoclipButton.BorderColor3 = Color3.fromRGB(38, 255, 38)
+    else
+        NoclipButton.Text = "Noclip: OFF"
+        NoclipButton.BorderColor3 = Color3.fromRGB(255, 38, 38)
+    end
+end)
+
+RunService.Stepped:Connect(function()
+    if noclip and LocalPlayer.Character then
+        for _, part in pairs(LocalPlayer.Character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+if not ReplicatedStorage:FindFirstChild("juisdfj0i32i0eidsuf0iok") then
+    local detection = Instance.new("Decal")
+    detection.Name = "juisdfj0i32i0eidsuf0iok"
+    detection.Parent = ReplicatedStorage
+end
+
+local function stopFling()
+    hiddenfling = false
+    FlingButton.Text = "Fling: OFF"
+    FlingButton.BorderColor3 = Color3.fromRGB(255, 38, 38)
+    
+    if flingConnection then
+        flingConnection:Disconnect()
+        flingConnection = nil
+    end
+    
+    local c = LocalPlayer.Character
+    local hrp = c and c:FindFirstChild("HumanoidRootPart")
+    if hrp then
+        hrp.Velocity = Vector3.new(0, 0, 0)
+        hrp.RotVelocity = Vector3.new(0, 0, 0)
+    end
+end
+
+FlingButton.MouseButton1Click:Connect(function()
+    hiddenfling = not hiddenfling
+    
+    if hiddenfling then
+        FlingButton.Text = "Fling: ON"
+        FlingButton.BorderColor3 = Color3.fromRGB(38, 255, 38)
+        
+        local movel = 0.1
+        flingConnection = RunService.Heartbeat:Connect(function()
+            local c = LocalPlayer.Character
+            local hrp = c and c:FindFirstChild("HumanoidRootPart")
+            local humanoid = c and c:FindFirstChildOfClass("Humanoid")
+            
+            if c and hrp and humanoid and humanoid.Health > 0 then
+                local oldVel = hrp.Velocity
+                hrp.Velocity = oldVel * 10000 + Vector3.new(0, 10000, 0)
+                
+                RunService.RenderStepped:Wait()
+                if hrp and hrp.Parent then hrp.Velocity = oldVel end
+                
+                RunService.Stepped:Wait()
+                if hrp and hrp.Parent then
+                    hrp.Velocity = oldVel + Vector3.new(0, movel, 0)
+                    movel = movel * -1
+                end
+            else
+                stopFling()
+            end
+        end)
+    else
+        stopFling()
+    end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function()
+    stopFling()
+end)
+
+--- ==========================================
+--- СИСТЕМА REPORTER (МАССОВЫЙ РЕПОРТ)
+--- ==========================================
+
+local reasons = {
+    "Off-platform",
+    "Personal information",
+    "Dating/Sex",
+    "Cheating",
+    "Username",
+    "Bullying",
+    "Scamming"
+}
+
+local function createSubMenu(titleText, size)
+    local Frame = Instance.new("Frame")
+    Frame.Size = size or UDim2.new(0, 180, 0, 220)
+    Frame.Position = UDim2.new(1.1, 0, 0, 0)
+    Frame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    Frame.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    Frame.BorderSizePixel = 2
+    Frame.Parent = MainFrame
+
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1, 0, 0, 25)
+    Title.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.Text = titleText
+    Title.Font = Enum.Font.SourceSansBold
+    Title.TextSize = 14
+    Title.Parent = Frame
+
+    local Scroll = Instance.new("ScrollingFrame")
+    Scroll.Size = UDim2.new(1, 0, 1, -25)
+    Scroll.Position = UDim2.new(0, 0, 0, 25)
+    Scroll.BackgroundTransparency = 1
+    Scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Scroll.ScrollBarThickness = 4
+    Scroll.Parent = Frame
+
+    local List = Instance.new("UIListLayout")
+    List.Padding = UDim.new(0, 5)
+    List.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    List.Parent = Scroll
+
+    List:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        Scroll.CanvasSize = UDim2.new(0, 0, 0, List.AbsoluteContentSize.Y + 10)
+    end)
+
+    return Frame, Scroll
+end
+
+ReporterButton.MouseButton1Click:Connect(function()
+    if reportsLeft <= 0 then 
+        ReporterButton.Text = "Limit reached"
+        ReporterButton.BorderColor3 = Color3.fromRGB(100, 100, 100)
+        return 
+    end
+    
+    if MainFrame:FindFirstChild("ReasonMenu") or MainFrame:FindFirstChild("PlayerMenu") or MainFrame:FindFirstChild("ConfirmMenu") then
+        if MainFrame:FindFirstChild("ReasonMenu") then MainFrame.ReasonMenu:Destroy() end
+        if MainFrame:FindFirstChild("PlayerMenu") then MainFrame.PlayerMenu:Destroy() end
+        if MainFrame:FindFirstChild("ConfirmMenu") then MainFrame.ConfirmMenu:Destroy() end
+        return
+    end
+
+    local selectedReason = ""
+    local selectedPlayer = nil
+
+    local ReasonMenu, ReasonScroll = createSubMenu("SELECT REASON")
+    ReasonMenu.Name = "ReasonMenu"
+
+    for _, reason in ipairs(reasons) do
+        local Btn = Instance.new("TextButton")
+        Btn.Size = UDim2.new(0, 160, 0, 25)
+        Btn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        Btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Btn.Text = reason
+        Btn.Font = Enum.Font.SourceSans
+        Btn.TextSize = 16
+        Btn.Parent = ReasonScroll
+
+        Btn.MouseButton1Click:Connect(function()
+            selectedReason = reason
+            ReasonMenu:Destroy()
+
+            local PlayerMenu, PlayerScroll = createSubMenu("SELECT PLAYER")
+            PlayerMenu.Name = "PlayerMenu"
+
+            for _, p in ipairs(Players:GetPlayers()) do
+                if p ~= LocalPlayer then
+                    local PBtn = Instance.new("TextButton")
+                    PBtn.Size = UDim2.new(0, 160, 0, 25)
+                    PBtn.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+                    PBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                    PBtn.Text = p.DisplayName or p.Name
+                    PBtn.Font = Enum.Font.SourceSans
+                    PBtn.TextSize = 16
+                    PBtn.Parent = PlayerScroll
+
+                    PBtn.MouseButton1Click:Connect(function()
+                        selectedPlayer = p
+                        PlayerMenu:Destroy()
+
+                        local ConfirmMenu = Instance.new("Frame")
+                        ConfirmMenu.Name = "ConfirmMenu"
+                        ConfirmMenu.Size = UDim2.new(0, 200, 0, 120)
+                        ConfirmMenu.Position = UDim2.new(1.1, 0, 0, 0)
+                        ConfirmMenu.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+                        ConfirmMenu.BorderColor3 = Color3.fromRGB(255, 255, 255)
+                        ConfirmMenu.BorderSizePixel = 2
+                        ConfirmMenu.Parent = MainFrame
+
+                        local Text = Instance.new("TextLabel")
+                        Text.Size = UDim2.new(1, -10, 0, 60)
+                        Text.Position = UDim2.new(0, 5, 0, 5)
+                        Text.BackgroundTransparency = 1
+                        Text.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        Text.Text = "Вы точно хотите отправить несколько репортов на " .. selectedPlayer.Name .. "?"
+                        Text.Font = Enum.Font.SourceSans
+                        Text.TextSize = 14
+                        Text.TextWrapped = true
+                        Text.Parent = ConfirmMenu
+
+                        local Yes = Instance.new("TextButton")
+                        Yes.Size = UDim2.new(0, 80, 0, 30)
+                        Yes.Position = UDim2.new(0.05, 0, 0.65, 0)
+                        Yes.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+                        Yes.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        Yes.Text = "Да"
+                        Yes.Font = Enum.Font.SourceSansBold
+                        Yes.TextSize = 18
+                        Yes.Parent = ConfirmMenu
+
+                        local No = Instance.new("TextButton")
+                        No.Size = UDim2.new(0, 80, 0, 30)
+                        No.Position = UDim2.new(0.55, 0, 0.65, 0)
+                        No.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+                        No.TextColor3 = Color3.fromRGB(255, 255, 255)
+                        No.Text = "Нет"
+                        No.Font = Enum.Font.SourceSansBold
+                        No.TextSize = 18
+                        No.Parent = ConfirmMenu
+
+                        Yes.MouseButton1Click:Connect(function()
+                            if reportsLeft > 0 and selectedPlayer and selectedPlayer.Parent then
+                                for i = 1, 5 do
+                                    Players:ReportAbuse(selectedPlayer, selectedReason, "Automated system notification.")
+                                end
+                                reportsLeft = reportsLeft - 1
+                                ReporterButton.Text = "Reporter ("..reportsLeft..")"
+                                if reportsLeft <= 0 then
+                                    ReporterButton.BorderColor3 = Color3.fromRGB(100, 100, 100)
+                                end
+                            end
+                            ConfirmMenu:Destroy()
+                        end)
+
+                        No.MouseButton1Click:Connect(function()
+                            ConfirmMenu:Destroy()
+                        end)
+                    end)
+                end
+            end
+        end)
+    end
+end)
